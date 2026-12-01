@@ -23,6 +23,7 @@ function jsonResponse(body: unknown, status: number): Response {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
     },
   });
 }
@@ -71,7 +72,8 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     );
   }
 
-  const userAgent = request.headers.get("User-Agent") || null;
+  // The table keeps at most 300 characters of this (and enforces it too).
+  const userAgent = (request.headers.get("User-Agent") || "").slice(0, 300) || null;
 
   const supabaseRes = await fetch(`${env.SUPABASE_URL}/rest/v1/waitlist_emails`, {
     method: "POST",
@@ -94,6 +96,22 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   }
 
   if (!supabaseRes.ok) {
+    // The table refuses malformed rows and more than 60 new sign-ups an hour
+    // (migration 20261201h_waitlist_limits in the app repo). It says which
+    // in the error's `hint`.
+    const refusal = (await supabaseRes.json().catch(() => null)) as { hint?: string } | null;
+    if (refusal?.hint === "banded:waitlist_busy") {
+      return jsonResponse(
+        { ok: false, error: "Lots of people are signing up right now. Please try again in an hour." },
+        429
+      );
+    }
+    if (refusal?.hint === "banded:waitlist_invalid") {
+      return jsonResponse(
+        { ok: false, error: "Please enter a valid email address." },
+        400
+      );
+    }
     return jsonResponse(
       { ok: false, error: "Could not save your email. Please try again." },
       502
