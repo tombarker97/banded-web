@@ -38,10 +38,25 @@ function escapeHtml(input: string): string {
     .replace(/'/g, "&#39;");
 }
 
+// Cloudflare Pages does not apply public/_headers to a Function's response,
+// so this page sets the site's security headers itself. Keep them the same
+// as the `/*` block in public/_headers.
+const SECURITY_HEADERS: Record<string, string> = {
+  "Content-Security-Policy":
+    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://api.fontshare.com; font-src 'self' data: https://cdn.fontshare.com; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+  "Strict-Transport-Security": "max-age=31536000",
+  "Cross-Origin-Opener-Policy": "same-origin",
+};
+
 function htmlResponse(body: string, status = 200): Response {
   return new Response(body, {
     status,
     headers: {
+      ...SECURITY_HEADERS,
       "Content-Type": "text/html; charset=utf-8",
       "Cache-Control": status === 200 ? CACHE_CONTROL : "no-store",
     },
