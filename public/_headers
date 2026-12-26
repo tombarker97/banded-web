@@ -2,7 +2,7 @@
 #
 # Cloudflare Pages does not apply this file to responses produced by a
 # Pages Function, so functions/supporters.ts sets the same headers itself;
-# keep the two in step. /u/* is proxied from the backend, which sends its own.
+# keep the two in step. /u/* and /g/* are proxied from the backend, which sends its own.
 #
 # Content-Security-Policy, in words:
 #   - scripts and styles come from this site only. 'unsafe-inline' is needed
