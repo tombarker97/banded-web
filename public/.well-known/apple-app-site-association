@@ -7,6 +7,10 @@
           {
             "/": "/u/*",
             "comment": "Banded profile share links open in the app"
+          },
+          {
+            "/": "/g/*",
+            "comment": "Gig invite links open in the app (1.8.2 and later)"
           }
         ]
       }
